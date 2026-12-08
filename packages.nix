@@ -135,6 +135,7 @@ pkgs: {
     postgresql_18
     inkscape
     ghostty
+    rex-rune
     dotool
     sqlite
     dbdelve

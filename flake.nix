@@ -42,6 +42,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Intentionally not following nixpkgs: the build needs newer Rust/Zig and
+    # the rex-rune cachix cache only hits with the upstream nixpkgs pin.
+    rex-rune.url = "github:shuv1337/rex-rune";
+
     launch.url = "github:happenslol/launch";
     ghostty.url = "github:ghostty-org/ghostty";
     difftastic.url = "github:happenslol/difftastic/delta-ui";

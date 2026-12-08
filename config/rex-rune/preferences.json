@@ -1,0 +1,22 @@
+{
+  "font_family": "IosevkaTerm Nerd Font Mono",
+  "font_size": 12.0,
+  "font_size_unit": "pt",
+  "chrome_theme": "custom:cozynight",
+  "match_system_appearance": false,
+  "terminal_theme": "follow_chrome",
+  "pane_density": "compact",
+  "pane_padding": 2.0,
+  "interface": {
+    "close_confirm": "never",
+    "tab_numbers": true,
+    "toolbar": "always"
+  },
+  "terminal": {
+    "copy_on_selection": false,
+    "cursor_force": false,
+    "cursor_style": "block",
+    "selection_background": "theme",
+    "selection_foreground": "theme"
+  }
+}

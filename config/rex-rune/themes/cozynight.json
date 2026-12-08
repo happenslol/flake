@@ -1,0 +1,32 @@
+{
+  "name": "Cozy Night",
+  "appearance": "dark",
+  "ground": "#191919",
+  "card": "#191919",
+  "sidebar": "#1c1c1c",
+  "popover": "#1e1e1e",
+  "surface_raised": "#222222",
+  "border_subtle": "#2c2c2c",
+  "border_strong": "#3b3b3b",
+  "ink": "#eeffff",
+  "muted": "#9ca3af",
+  "accent": "#82aaff",
+  "accent2": "#9cc4ff",
+  "on_accent": "#191919",
+  "live": "#c3e88d",
+  "warning": "#ffcb6b",
+  "danger": "#ff8b92",
+  "terminal_selection": "#333333",
+  "terminal": {
+    "background": "#191919",
+    "foreground": "#eeffff",
+    "cursor": "#eceff1",
+    "cursor_text": "#191919",
+    "selection_background": "#333333",
+    "selection_foreground": "#eeffff",
+    "ansi": [
+      "#202020", "#f07178", "#c3e88d", "#ffcb6b", "#82aaff", "#c792ea", "#89ddff", "#ffffff",
+      "#4f4f4f", "#ff8b92", "#ddffa7", "#ffe585", "#9cc4ff", "#e1acff", "#a3f7ff", "#cceeee"
+    ]
+  }
+}
