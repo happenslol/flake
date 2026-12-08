@@ -377,6 +377,7 @@ in {
       extraGroups = ["wheel" "networkmanager" "audio" "video" "plugdev" "dialout" "uucp" "input"];
       shell = pkgs.zsh;
       openssh.authorizedKeys.keys = sshPublicKeys;
+      linger = true;
     };
   };
 
