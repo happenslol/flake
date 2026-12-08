@@ -163,6 +163,8 @@ pkgs: {
     zellij
     herdr-app
     herdr-core
+    heroic
+    amethyst-mod-manager
   ];
 
   beam = with pkgs.beam27Packages; [

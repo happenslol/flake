@@ -3,6 +3,7 @@ inputs: self: super: {
   launch = inputs.launch.packages.${self.stdenv.hostPlatform.system}.default;
   ghostty = inputs.ghostty.packages.${self.stdenv.hostPlatform.system}.default;
   difftastic = inputs.difftastic.packages.${self.stdenv.hostPlatform.system}.default;
+  amethyst-mod-manager = inputs.amethyst-mod-manager.packages.${self.stdenv.hostPlatform.system}.default;
 
   # Add our bundled npm packages
   npm-global = self.callPackage ./npm-global {};

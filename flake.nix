@@ -37,6 +37,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    amethyst-mod-manager = {
+      url = "github:ChrisDKN/Amethyst-Mod-Manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     launch.url = "github:happenslol/launch";
     ghostty.url = "github:ghostty-org/ghostty";
     difftastic.url = "github:happenslol/difftastic/delta-ui";
