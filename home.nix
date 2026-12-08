@@ -60,12 +60,24 @@ in {
       enableVteIntegration = true;
       initContent = "source $HOME/.config/zsh/init.zsh";
     };
+
+    ssh = {
+      enable = true;
+      enableDefaultConfig = false;
+      settings = let
+        ownHosts = lib.concatMap (h: [h "${h}.local" "${h}.*.ts.net"]) ["mira" "roe2" "hei"];
+      in {
+        "Match !host ${lib.concatStringsSep "," ownHosts} exec \"/bin/sh -c '[ x$TERM != xxterm-rex ]'\"".SetEnv.TERM = "xterm-256color";
+      };
+    };
   };
 
   services.easyeffects = {
     enable = true;
     preset = "default";
   };
+
+  services.rex.enable = true;
 
   home = {
     inherit stateVersion username;
@@ -92,7 +104,6 @@ in {
       ".gitconfig-garage".source = "${dotfiles}/git/gitconfig-garage";
       ".gitconfig-opencreek".source = "${dotfiles}/git/gitconfig-opencreek";
       ".gitignore".source = "${dotfiles}/git/gitignore";
-      ".ssh/config".source = "${dotfiles}/ssh/config";
       ".git-scripts".source = "${dotfiles}/git/scripts";
       ".cargo/config.toml".source = "${dotfiles}/cargo/config.toml";
       ".tmux.conf".source = "${dotfiles}/tmux/tmux.conf";

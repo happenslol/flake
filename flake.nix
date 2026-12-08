@@ -37,6 +37,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     launch.url = "github:happenslol/launch";
     ghostty.url = "github:ghostty-org/ghostty";
     difftastic.url = "github:happenslol/difftastic/delta-ui";
@@ -92,6 +97,7 @@
             useGlobalPkgs = true;
             useUserPackages = true;
             extraSpecialArgs = specialArgs;
+            sharedModules = [inputs.rex.homeManagerModules.default];
 
             users.${username} = import ./home.nix;
           };
