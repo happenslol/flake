@@ -183,6 +183,12 @@
   services = {
     blueman.enable = true;
 
+    wivrn = {
+      enable = true;
+      openFirewall = true;
+      steam.importOXRRuntimes = true;
+    };
+
     # Home lives on the "user" pool here, not rpool. Override the shared
     # sanoid datasets from system.nix (mkForce drops rpool/home + state).
     sanoid.datasets = lib.mkForce {
