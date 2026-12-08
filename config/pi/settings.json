@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.3.0",
+  "lastChangelogVersion": "1.5.2",
   "defaultProvider": "openrouter",
   "defaultModel": "z-ai/glm-5.3-flash",
   "quietStartup": true,
@@ -16,5 +16,9 @@
     "https://github.com/umputun/revdiff"
   ],
   "hideThinkingBlock": true,
-  "theme": "dark"
+  "theme": "dark",
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.28.0",
+    "{\"source\":\"https://github.com/umputun/revdiff\",\"scope\":\"user\"}": "0.4.1"
+  }
 }
