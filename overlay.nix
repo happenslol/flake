@@ -4,6 +4,7 @@ inputs: self: super: {
   ghostty = inputs.ghostty.packages.${self.stdenv.hostPlatform.system}.default;
   difftastic = inputs.difftastic.packages.${self.stdenv.hostPlatform.system}.default;
   amethyst-mod-manager = inputs.amethyst-mod-manager.packages.${self.stdenv.hostPlatform.system}.default;
+  rex-rune = inputs.rex-rune.packages.${self.stdenv.hostPlatform.system}.default;
 
   # Add our bundled npm packages
   npm-global = self.callPackage ./npm-global {};

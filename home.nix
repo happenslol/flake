@@ -60,12 +60,24 @@ in {
       enableVteIntegration = true;
       initContent = "source $HOME/.config/zsh/init.zsh";
     };
+
+    ssh = {
+      enable = true;
+      enableDefaultConfig = false;
+      settings = let
+        ownHosts = lib.concatMap (h: [h "${h}.local" "${h}.*.ts.net"]) ["mira" "roe2" "hei"];
+      in {
+        "Match !host ${lib.concatStringsSep "," ownHosts} exec \"/bin/sh -c '[ x$TERM != xxterm-rex ]'\"".SetEnv.TERM = "xterm-256color";
+      };
+    };
   };
 
   services.easyeffects = {
     enable = true;
     preset = "default";
   };
+
+  services.rex.enable = true;
 
   home = {
     inherit stateVersion username;
@@ -92,7 +104,6 @@ in {
       ".gitconfig-garage".source = "${dotfiles}/git/gitconfig-garage";
       ".gitconfig-opencreek".source = "${dotfiles}/git/gitconfig-opencreek";
       ".gitignore".source = "${dotfiles}/git/gitignore";
-      ".ssh/config".source = "${dotfiles}/ssh/config";
       ".git-scripts".source = "${dotfiles}/git/scripts";
       ".cargo/config.toml".source = "${dotfiles}/cargo/config.toml";
       ".tmux.conf".source = "${dotfiles}/tmux/tmux.conf";
@@ -116,6 +127,30 @@ in {
       ".config/herdr-app/mods/flat-sidebar" = "herdr/mods/flat-sidebar";
       ".config/herdr-app/mods/flat-tabs" = "herdr/mods/flat-tabs";
     };
+
+    # Rex Rune keeps its preferences in workspace.json alongside app state
+    # (hosts, sessions, window size), so the declared keys are merged in rather
+    # than linked. The app rewrites the file while it runs: quit it before
+    # switching, or it saves over the merge.
+    activation.rexRunePreferences = let
+      workspace = "${config.xdg.configHome}/rex-rune/workspace.json";
+    in
+      lib.hm.dag.entryAfter ["writeBoundary"] ''
+        if [[ ! -v DRY_RUN ]]; then
+          mkdir -p "$(dirname "${workspace}")"
+          if [ -s "${workspace}" ]; then
+            tmp="$(mktemp "${workspace}.XXXXXX")"
+            if ${lib.getExe pkgs.jq} -s '.[0] * .[1]' "${workspace}" ${./config/rex-rune/preferences.json} > "$tmp"; then
+              mv "$tmp" "${workspace}"
+            else
+              rm -f "$tmp"
+              warnEcho "Could not merge Rex Rune preferences into ${workspace}"
+            fi
+          else
+            install -m 644 ${./config/rex-rune/preferences.json} "${workspace}"
+          fi
+        fi
+      '';
 
     # Compiles the custom themes in config/bat/themes, which delta reads too.
     activation.batCache = lib.hm.dag.entryAfter ["linkGeneration"] ''
@@ -153,6 +188,12 @@ in {
       "pnpm/rc".source = "${dotfiles}/pnpm/rc";
       "zed".source = "${dotfiles}/zed";
       "herdr-app/themes/cozynight.json".source = "${dotfiles}/herdr/themes/cozynight.json";
+      # Linked directly rather than through programs.rex.config, which would
+      # copy it into the store. Apply edits with `rex config reload`.
+      "rex/init.lua".source = "${dotfiles}/rex/init.lua";
+      # The rest of ~/.config/rex-rune is app-owned; preferences are merged by
+      # the rexRunePreferences activation step.
+      "rex-rune/themes/cozynight.json".source = "${dotfiles}/rex-rune/themes/cozynight.json";
       "xkb".source = "${dotfiles}/xkb";
       "xdg-desktop-portal".source = "${dotfiles}/xdg-desktop-portal";
       "launch/config.toml".source = "${hostDotfiles}/launch/config.toml";

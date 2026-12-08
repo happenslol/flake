@@ -93,10 +93,24 @@ window-rule {
     open-maximized true
 }
 
+// Rex Rune always opens fullscreen
+window-rule {
+    match app-id=r#"^dev\.shuv\.rex-rune$"#
+    open-fullscreen true
+}
+
+// Discord opens at full width, but not fullscreen
+window-rule {
+    match app-id=r#"^discord$"#
+    open-maximized true
+    open-fullscreen false
+}
+
 // Window rules
 window-rule {
     match app-id="org.pulseaudio.pavucontrol"
-    match app-id="1password"
+    // 1Password 8.12+ reports com.onepassword.OnePassword, older versions 1password
+    match app-id=r#"(?i)^(1password|com\.onepassword\.onepassword)$"#
     match app-id=r#"thunar|Thunar"#
     match app-id=r#"^Slack$"# title=r#"^Huddle:"#
     match app-id="localsend_app"
@@ -116,7 +130,7 @@ window-rule {
 }
 
 window-rule {
-    match app-id="1password"
+    match app-id=r#"(?i)^(1password|com\.onepassword\.onepassword)$"#
     block-out-from "screencast"
 }
 
