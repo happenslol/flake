@@ -77,7 +77,13 @@ in {
     preset = "default";
   };
 
-  services.rex.enable = true;
+  services.rex = {
+    enable = true;
+    tailscale = {
+      enable = true;
+      hostname = "rex-${hostname}";
+    };
+  };
 
   home = {
     inherit stateVersion username;
