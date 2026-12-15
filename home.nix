@@ -123,7 +123,6 @@ in {
 
     activation.writableLinks = mkWritableLinks {
       ".claude/settings.json" = "claude/settings.json";
-      ".claude-oc/settings.json" = "claude/settings-oc.json";
       # The rest of ~/.config/herdr-app is app-owned state, so only these are linked.
       ".config/herdr-app/settings.json" = "herdr/settings.json";
       ".config/herdr-app/keys.json" = "herdr/keys.json";

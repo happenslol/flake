@@ -60,6 +60,5 @@ alias src="pactl set-default-source "
 alias unmute="pactl set-sink-mute @DEFAULT_SINK@ false"
 alias mute="pactl set-sink-mute @DEFAULT_SINK@ true"
 
-# Claude Code profiles
-alias claude-oc="CLAUDE_CONFIG_DIR=~/.claude-oc claude "
-alias cc="CLAUDE_CONFIG_DIR=~/.claude-oc claude "
+# Claude Code
+alias cc="claude "
