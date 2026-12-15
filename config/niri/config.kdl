@@ -101,7 +101,7 @@ window-rule {
 
 // Discord opens at full width, but not fullscreen
 window-rule {
-    match app-id=r#"^discord$"#
+    match app-id=r#"^com\.discord\.libdiscord$"#
     open-maximized true
     open-fullscreen false
 }
