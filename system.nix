@@ -144,7 +144,7 @@ in {
       "fs.inotify.max_user_watches" = 2097152;
     };
 
-    kernelPackages = pkgs.linuxKernel.packages.linux_7_2;
+    kernelPackages = pkgs.linuxKernel.packages.linux_7_3;
     # Re-enable after https://github.com/NixOS/nixpkgs/issues/436300 lands
     # extraModulePackages = with config.boot.kernelPackages; [v4l2loopback];
 
