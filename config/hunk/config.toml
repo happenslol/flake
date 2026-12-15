@@ -1,0 +1,185 @@
+theme = "cozynight"
+tab_width = 2
+
+# Port of the cozynight nvim colorscheme (config/nvim/lua/cozynight). Comments
+# name the nvim highlight group or palette entry each color comes from.
+mode = "auto"
+line_numbers = true
+wrap_lines = true
+hunk_headers = true
+menu_bar = true
+agent_notes = false
+copy_decorations = false
+cursor_line = "row"
+
+[themes.cozynight]
+label = "Cozynight"
+# Material Darker is the palette cozynight grew out of, so it covers whatever the
+# syntax_scopes below leave alone. Scope rules are appended to it, and a base
+# selector more specific than an override still wins, so some overrides below
+# repeat Material's exact selector.
+base = "material-theme-darker"
+
+background = "#191919" # Normal
+panel = "#1c1c1c" # bg_dark: sidebars and floats
+panelAlt = "#222222" # bg_highlight: menu bar, hunk headers, split filler
+border = "#424242" # fg_gutter
+accent = "#82aaff" # blue
+accentMuted = "#394561" # Visual
+text = "#eeffff" # fg
+muted = "#6f6f6f" # comment
+
+contextBg = "#191919"
+contextContentBg = "#191919"
+# Diff backgrounds match delta's plus/minus styles in config/git/gitconfig.
+addedBg = "#1f2b1f" # plus-style
+removedBg = "#2b2020" # minus-style
+addedContentBg = "#2c472c" # plus-emph-style
+removedContentBg = "#4f2f2f" # minus-emph-style
+movedAddedBg = "#2d374d" # blue7 at 50%
+movedRemovedBg = "#2d374d"
+addedSignColor = "#c3e88d" # GitSignsAdd
+removedSignColor = "#f07178" # GitSignsDelete
+lineNumberBg = "#191919"
+lineNumberFg = "#424242" # LineNr
+selectedHunk = "#394561" # Visual
+
+badgeAdded = "#c3e88d"
+badgeRemoved = "#f07178"
+badgeNeutral = "#becccc" # fg_dark
+fileNew = "#c3e88d"
+fileDeleted = "#f07178"
+fileRenamed = "#82aaff"
+fileModified = "#ffcb6b" # GitSignsChange
+fileUntracked = "#ff8700" # NeoTreeGitUntracked
+
+noteBorder = "#7794d1" # FloatBorder
+noteBackground = "#1c1c1c" # NormalFloat
+noteTitleBackground = "#1c1c1c"
+noteTitleText = "#7794d1" # FloatTitle
+
+[themes.cozynight.syntax_scopes]
+# Comments (@comment); docstrings are @string.documentation.
+"comment" = "#6f6f6f"
+"punctuation.definition.comment" = "#6f6f6f"
+"comment punctuation.definition.comment" = "#6f6f6f"
+"string.quoted.docstring" = "#ffcb6b"
+"string.quoted.docstring punctuation.definition.string" = "#ffcb6b"
+
+# Keywords (@keyword, @keyword.function, ...) are all purple. Material makes
+# control keywords cyan and `keyword.other` orange.
+"keyword" = "#c792ea"
+"keyword.control" = "#c792ea"
+"keyword.other" = "#c792ea"
+"keyword.other.unit" = "#f78c6c"
+
+# Operators (@operator, @keyword.operator)
+"keyword.operator" = "#a8c4ff"
+"storage.type.function.arrow" = "#a8c4ff"
+
+# Constants (@boolean, @constant.builtin, @number)
+"constant.language" = "#f78c6c"
+"constant.language.boolean" = "#f78c6c"
+"constant.language.json" = "#f78c6c"
+"support.constant" = "#f78c6c"
+
+# Strings (@string.escape, @string.regexp, @string.special)
+"punctuation.definition.string" = "#c3e88d"
+"constant.character.escape" = "#c792ea"
+"string.regexp" = "#b2ccd6"
+"string.regexp punctuation.definition.string" = "#65737e" # delimiters: @punctuation.bracket
+"string.regexp keyword.other" = "#8fb3ff" # flags: @character.special
+"constant.other.placeholder" = "#8fb3ff"
+
+# Functions (@function, @function.macro, @attribute)
+"meta.definition.method entity.name.function" = "#82aaff"
+"meta.field.declaration entity.name.function" = "#82aaff"
+"meta.definition.variable entity.name.function" = "#82aaff"
+"entity.name.function.macro" = "#89ddff"
+"meta.decorator" = "#89ddff"
+"meta.decorator entity.name.function" = "#89ddff"
+"punctuation.decorator" = "#89ddff"
+"punctuation.definition.decorator" = "#89ddff"
+"entity.name.function.decorator" = "#89ddff"
+"meta.attribute.rust" = "#89ddff"
+
+# Builtin types (@type.builtin), which Go and C scope as storage.type
+"storage.type.numeric" = "#ffcb6b"
+"storage.type.string" = "#ffcb6b"
+"storage.type.boolean" = "#ffcb6b"
+"storage.type.byte" = "#ffcb6b"
+"storage.type.error" = "#ffcb6b"
+"storage.type.rune" = "#ffcb6b"
+"storage.type.built-in" = "#ffcb6b"
+
+# Variables (@variable.parameter, @variable.builtin). Material paints Python
+# call arguments and anything inside a bare block.
+"variable.parameter" = "#f07178"
+"variable.language" = "#f07178"
+"variable.language.this" = "#f07178"
+"meta.function-call.arguments" = "#eeffff"
+"meta.block" = "#eeffff"
+
+# Properties and fields (@property, @variable.member) are yellow; Material uses red.
+"variable.other.property" = "#ffcb6b"
+"variable.other.object.property" = "#ffcb6b"
+"variable.other.member" = "#ffcb6b"
+"variable.object.property" = "#ffcb6b"
+"meta.object-literal.key" = "#ffcb6b"
+"meta.object-literal.key string" = "#ffcb6b"
+"support.type.property-name" = "#ffcb6b"
+"support.type.property-name.css" = "#ffcb6b"
+"support.type.property-name.json" = "#ffcb6b"
+"punctuation.support.type.property-name" = "#ffcb6b" # key quotes
+"source.python meta.member.access.python" = "#ffcb6b"
+"entity.name.tag.yaml" = "#ffcb6b"
+# Material colors JSON keys by nesting depth. Its depth rules all name
+# dictionary.json as the nearest parent; dictionary.value.json is a longer
+# selector, so this one rule outranks every nested level.
+"meta.structure.dictionary.json support.type.property-name.json" = "#ffcb6b"
+"meta.structure.dictionary.value.json support.type.property-name.json" = "#ffcb6b"
+
+# Tags (@tag, @tag.attribute, @tag.delimiter). JSX components are @tag and
+# lowercase JSX elements @tag.builtin.
+"entity.name.tag" = "#c792ea"
+"source.tsx entity.name.tag" = "#8fb3ff"
+"support.class.component" = "#c792ea"
+"source.css entity.name.tag" = "#c792ea"
+"entity.other.attribute-name" = "#ffcb6b"
+"punctuation.definition.tag" = "#637eba"
+
+# Punctuation: delimiters (@punctuation.delimiter) and brackets
+# (@punctuation.bracket)
+"punctuation" = "#a8c4ff"
+"punctuation.definition.template-expression.begin" = "#a8c4ff"
+"punctuation.definition.template-expression.end" = "#a8c4ff"
+"punctuation.definition.quote" = "#a8c4ff"
+"meta.brace" = "#65737e"
+"punctuation.brackets" = "#65737e"
+"punctuation.parenthesis" = "#65737e"
+"punctuation.section" = "#65737e"
+"punctuation.definition.block" = "#65737e"
+"punctuation.definition.parameters" = "#65737e"
+"punctuation.definition.arguments" = "#65737e"
+"punctuation.definition.typeparameters" = "#65737e"
+"punctuation.definition.binding-pattern" = "#65737e"
+"punctuation.definition.list" = "#65737e"
+"punctuation.definition.dict" = "#65737e"
+"punctuation.definition.array" = "#65737e"
+"punctuation.definition.dictionary" = "#65737e"
+"punctuation.definition.begin.bracket" = "#65737e"
+"punctuation.definition.end.bracket" = "#65737e"
+# Python scopes the colon that opens a block as punctuation.section.
+"source.python punctuation.section" = "#a8c4ff"
+
+# Markdown (@markup.*)
+"markup.heading" = "#82aaff"
+"entity.name.section.markdown" = "#82aaff"
+"punctuation.definition.heading.markdown" = "#82aaff"
+"markup.italic" = "#eeffff"
+"markup.bold" = "#eeffff"
+"markup.bold markup.italic" = "#eeffff"
+"markup.italic markup.bold" = "#eeffff"
+"text.html.markdown meta.link.inline" = "#98d3cb"
+"meta.link.reference" = "#98d3cb"
+"text.html.markdown beginning.punctuation.definition.list" = "#f78c6c"

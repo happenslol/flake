@@ -188,6 +188,8 @@ in {
       "tealdeer".source = "${dotfiles}/tealdeer";
       "mako".source = "${dotfiles}/mako";
       "lazygit/config.yml".source = "${dotfiles}/lazygit/config.yml";
+      # Hunk saves view preferences back into this file, which writes through to the repo.
+      "hunk/config.toml".source = "${dotfiles}/hunk/config.toml";
       "btop/btop.conf".source = "${dotfiles}/btop/btop.conf";
       "btop/themes".source = "${dotfiles}/btop/themes";
       "direnv/direnv.toml".source = "${dotfiles}/direnv/direnv.toml";

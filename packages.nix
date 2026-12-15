@@ -109,6 +109,7 @@ pkgs: {
     cargo-wizard
     gcr_3 # gnome keyring SystemPrompter (gcr_4 dropped the prompter)
     difftastic
+    hunk
     mergiraf
     tealdeer
     pinta
