@@ -6,6 +6,7 @@ inputs: self: super: {
   amethyst-mod-manager = inputs.amethyst-mod-manager.packages.${self.stdenv.hostPlatform.system}.default;
   rex-rune = inputs.rex-rune.packages.${self.stdenv.hostPlatform.system}.default;
   hunk = inputs.hunk.packages.${self.stdenv.hostPlatform.system}.default;
+  discord-phoenix = self.callPackage "${inputs.nixpkgs-discord-phoenix}/pkgs/by-name/di/discord-phoenix/package.nix" {};
 
   # Add our bundled npm packages
   npm-global = self.callPackage ./npm-global {};

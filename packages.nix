@@ -114,7 +114,7 @@ pkgs: {
     tealdeer
     pinta
     process-compose
-    discord
+    discord-phoenix
     glow
     localsend
     sway-contrib.grimshot

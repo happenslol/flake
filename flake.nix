@@ -47,6 +47,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Discord's native client from the open nixpkgs PR, pinned at its head
+    # commit. Only the package files are used, built with our nixpkgs. Drop
+    # this input and the overlay entry once the PR reaches nixos-unstable.
+    # https://github.com/NixOS/nixpkgs/pull/600743
+    nixpkgs-discord-phoenix = {
+      url = "github:NixOS/nixpkgs/48984520cc0de1e0e14b2a598588c853f38cd891";
+      flake = false;
+    };
+
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";

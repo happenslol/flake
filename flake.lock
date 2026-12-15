@@ -588,6 +588,23 @@
         "type": "github"
       }
     },
+    "nixpkgs-discord-phoenix": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797291000,
+        "narHash": "sha256-ZHBWE/QahIb2dQCupIK1/VPwBIVBaUARcCdHb2KPiOs=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "48984520cc0de1e0e14b2a598588c853f38cd891",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "48984520cc0de1e0e14b2a598588c853f38cd891",
+        "type": "github"
+      }
+    },
     "nixpkgs-lib": {
       "locked": {
         "lastModified": 1769909678,
@@ -777,6 +794,7 @@
         "nix-index-database": "nix-index-database",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_6",
+        "nixpkgs-discord-phoenix": "nixpkgs-discord-phoenix",
         "nixpkgs-wayland": "nixpkgs-wayland",
         "rex": "rex",
         "rex-rune": "rex-rune",
