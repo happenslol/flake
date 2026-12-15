@@ -133,6 +133,7 @@ pkgs: {
     snx-rs
     waybar
     gimp
+    blender
     postgresql_18
     inkscape
     ghostty
