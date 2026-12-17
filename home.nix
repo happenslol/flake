@@ -119,6 +119,7 @@ in {
       ".omp/agent/themes".source = "${dotfiles}/omp/themes";
       ".omp/agent/extensions".source = "${dotfiles}/omp/extensions";
       ".omp/agent/config.yml".source = "${dotfiles}/omp/config.yml";
+      ".claude/comment-rules.md".source = "${dotfiles}/claude/comment-rules.md";
     };
 
     activation.writableLinks = mkWritableLinks {

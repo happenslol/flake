@@ -181,6 +181,7 @@ pkgs: {
     ccusage
     ccstatusline
     claude-code
+    pkgs.claude-comment-review
     opencode
     pi
     amp
