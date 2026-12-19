@@ -120,6 +120,10 @@ in {
       ".omp/agent/extensions".source = "${dotfiles}/omp/extensions";
       ".omp/agent/config.yml".source = "${dotfiles}/omp/config.yml";
       ".claude/comment-rules.md".source = "${dotfiles}/claude/comment-rules.md";
+      ".claude/skills/hunk-review" = {
+        source = "${pkgs.hunk}/skills/hunk-review";
+        recursive = true;
+      };
     };
 
     activation.writableLinks = mkWritableLinks {
