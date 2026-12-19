@@ -71,6 +71,22 @@ in {
         "Match !host ${lib.concatStringsSep "," ownHosts} exec \"/bin/sh -c '[ x$TERM != xxterm-rex ]'\"".SetEnv.TERM = "xterm-256color";
       };
     };
+
+    claude-code = {
+      enable = true;
+      package = pkgs.llm-agents.claude-code;
+      # The nixpkgs build sets PLAYWRIGHT_BROWSERS_PATH to the matching Nix browsers.
+      mcpServers.playwright = {
+        command = "${pkgs.playwright-mcp}/bin/playwright-mcp";
+        args = ["--headless"];
+      };
+      context = ''
+        ## Playwright (NixOS)
+        - Browsers come from Nix (`$PLAYWRIGHT_BROWSERS_PATH`). Never run `playwright install` and don't install `playwright` from npm.
+        - For interactive browsing, use the `playwright` MCP server.
+        - For scripts (repeatable e2e runs, video recording), link the Nix library next to the script with `ln -s $PLAYWRIGHT_NODE_MODULES node_modules`, then `import { chromium } from "playwright"`. No `executablePath` is needed.
+      '';
+    };
   };
 
   services.easyeffects = {
@@ -98,6 +114,7 @@ in {
     in {
       PLAYWRIGHT_BROWSERS_PATH = "${browsers}";
       PLAYWRIGHT_MCP_EXECUTABLE_PATH = "${browsers}/chromium-${chromium-rev}/chrome-linux64/chrome";
+      PLAYWRIGHT_NODE_MODULES = "${pkgs.playwright-test}/lib/node_modules";
       PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "1";
       PLAYWRIGHT_HOST_PLATFORM_OVERRIDE = "ubuntu-24.04";
     };

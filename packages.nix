@@ -155,6 +155,7 @@ pkgs: {
     typescript-language-server
     headsetcontrol
     playwright-driver.browsers
+    playwright-test
     bubblewrap
 
     # logic analyzer
@@ -180,7 +181,6 @@ pkgs: {
   llm-agents = with pkgs.llm-agents; [
     ccusage
     ccstatusline
-    claude-code
     pkgs.claude-comment-review
     opencode
     pi
