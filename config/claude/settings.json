@@ -62,5 +62,6 @@
   },
   "promptSuggestionEnabled": false,
   "awaySummaryEnabled": false,
-  "skipAutoPermissionPrompt": true
+  "skipAutoPermissionPrompt": true,
+  "remoteControlAtStartup": true
 }
