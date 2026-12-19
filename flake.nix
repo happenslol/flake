@@ -47,6 +47,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    asd-ste100-skill = {
+      url = "github:danyuchn/asd-ste100-skill";
+      flake = false;
+    };
+
     # Discord's native client from the open nixpkgs PR, pinned at its head
     # commit. Only the package files are used, built with our nixpkgs. Drop
     # this input and the overlay entry once the PR reaches nixos-unstable.

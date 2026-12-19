@@ -20,6 +20,22 @@
         "type": "github"
       }
     },
+    "asd-ste100-skill": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797467020,
+        "narHash": "sha256-xUohwk+tf5jZzgi6RKG8/NhC5aKJn3EEqAnHSO9wYAk=",
+        "owner": "danyuchn",
+        "repo": "asd-ste100-skill",
+        "rev": "3ff5599c02129656008d3775dbbb53dba60873f8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "danyuchn",
+        "repo": "asd-ste100-skill",
+        "type": "github"
+      }
+    },
     "bun2nix": {
       "inputs": {
         "flake-parts": "flake-parts",
@@ -784,6 +800,7 @@
     "root": {
       "inputs": {
         "amethyst-mod-manager": "amethyst-mod-manager",
+        "asd-ste100-skill": "asd-ste100-skill",
         "difftastic": "difftastic",
         "ghostty": "ghostty",
         "home-manager": "home-manager_2",

@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   stateVersion,
   hostname,
   username,
@@ -122,6 +123,10 @@ in {
       ".claude/comment-rules.md".source = "${dotfiles}/claude/comment-rules.md";
       ".claude/skills/hunk-review" = {
         source = "${pkgs.hunk}/skills/hunk-review";
+        recursive = true;
+      };
+      ".claude/skills/asd-ste100" = {
+        source = inputs.asd-ste100-skill;
         recursive = true;
       };
     };
