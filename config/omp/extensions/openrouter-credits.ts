@@ -6,8 +6,7 @@
  * Refreshes every 60 seconds.
  */
 
-import { theme } from "@oh-my-pi/pi-coding-agent";
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 
 interface OpenRouterCreditsResponse {
 	data: {
@@ -39,13 +38,13 @@ async function fetchCredits(): Promise<number | null> {
 }
 
 export default function (pi: ExtensionAPI) {
-	async function refreshCredits(ctx: { ui: { setStatus: (id: string, s: string) => void } }) {
+	async function refreshCredits(ctx: ExtensionContext) {
 		const credits = await fetchCredits();
 		if (credits === null) return;
 		// Color: green if > $1, yellow if > $0.10, red otherwise
 		const color = credits > 1 ? "success" : credits > 0.1 ? "warning" : "error";
 		const label = credits < 1 ? credits.toFixed(4) : credits.toFixed(2);
-		ctx.ui.setStatus("openrouter-credits", theme.fg(color, `OR $${label}`));
+		ctx.ui.setStatus("openrouter-credits", ctx.ui.theme.fg(color, `OR $${label}`));
 	}
 
 	pi.on("session_start", async (_event, ctx) => {
