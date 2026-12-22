@@ -12,7 +12,7 @@ default:
 # Apply the current flake configuration
 @apply:
   git add .
-  sudo nixos-rebuild switch --flake ~/.flake#
+  nixos-rebuild switch --sudo --flake ~/.flake#
 
 [working-directory: "npm-global"]
 npm-install *ARGS:
