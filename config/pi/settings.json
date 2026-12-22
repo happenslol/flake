@@ -9,16 +9,6 @@
     "~/.pnpm-store"
   ],
   "defaultThinkingLevel": "high",
-  "packages": [
-    "npm:pi-subagents",
-    "npm:@ff-labs/pi-fff",
-    "npm:pi-btw",
-    "https://github.com/umputun/revdiff"
-  ],
   "hideThinkingBlock": true,
-  "theme": "dark",
-  "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.28.0",
-    "{\"source\":\"https://github.com/umputun/revdiff\",\"scope\":\"user\"}": "0.4.1"
-  }
+  "theme": "dark"
 }
