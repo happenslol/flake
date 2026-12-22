@@ -112,6 +112,7 @@ window-rule {
     // 1Password 8.12+ reports com.onepassword.OnePassword, older versions 1password
     match app-id=r#"(?i)^(1password|com\.onepassword\.onepassword)$"#
     match app-id=r#"thunar|Thunar"#
+    match app-id=r#"^drive$"#
     match app-id=r#"^Slack$"# title=r#"^Huddle:"#
     match app-id="localsend_app"
     match app-id=r#"^GTK Application$"#
@@ -124,6 +125,7 @@ window-rule {
 // Give file dialogs (upload/open, download/save, selection) a sensible default size
 window-rule {
     match app-id=r#"^xdg-desktop-portal-gtk$"#
+    match app-id=r#"^drive-picker$"#
     open-floating true
     default-column-width { fixed 1000; }
     default-window-height { fixed 600; }
@@ -146,7 +148,7 @@ binds {
     Mod+X { spawn "kitty" "-1"; }
     Mod+Z { spawn "firefox"; }
     Mod+C { spawn "zeditor"; }
-    Mod+E { spawn "thunar"; }
+    Mod+E { spawn "drive"; }
     Mod+V { spawn "pavucontrol"; }
 
     // Hyper key bindings (Caps Lock → ISO_Level5_Shift via lv5:caps_switch)

@@ -110,6 +110,21 @@
     },
     "crane_2": {
       "locked": {
+        "lastModified": 1796168165,
+        "narHash": "sha256-YWX0RjFUUEPLpV0YAtHc9YNWkcR8Y7RDJ97E5Dmo5gE=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "5b11710bb76ad7a97764dc630775a89d34d8c019",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ipetkov",
+        "repo": "crane",
+        "type": "github"
+      }
+    },
+    "crane_3": {
+      "locked": {
         "lastModified": 1790899423,
         "narHash": "sha256-THGtz65UGJU+sonZidRboyCMk+9DclpMF7pwL4uDV4M=",
         "owner": "ipetkov",
@@ -123,7 +138,7 @@
         "type": "github"
       }
     },
-    "crane_3": {
+    "crane_4": {
       "locked": {
         "lastModified": 1791754810,
         "narHash": "sha256-cN0Mgk+sQtCJcGWs9H4M0CnLRAuC4I8aCwiBTcBJs6E=",
@@ -159,6 +174,28 @@
         "type": "github"
       }
     },
+    "drive": {
+      "inputs": {
+        "crane": "crane_2",
+        "fenix": "fenix_2",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797850499,
+        "narHash": "sha256-F+fAppZe4ea/3ezf4cv/3c2NQIYux46zSwYR7J/RAZU=",
+        "ref": "refs/heads/main",
+        "rev": "c8169e4ab05952087436980ab3b318f42fcf8506",
+        "revCount": 16,
+        "type": "git",
+        "url": "ssh://git@github.com/happenslol/drive"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/happenslol/drive"
+      }
+    },
     "fenix": {
       "inputs": {
         "nixpkgs": [
@@ -184,10 +221,32 @@
     "fenix_2": {
       "inputs": {
         "nixpkgs": [
-          "launch",
+          "drive",
           "nixpkgs"
         ],
         "rust-analyzer-src": "rust-analyzer-src_2"
+      },
+      "locked": {
+        "lastModified": 1797030347,
+        "narHash": "sha256-CGVdt2HrvZ7XBoPPqWqZwoPeeISBhz6/mS9qAOUXg6E=",
+        "owner": "nix-community",
+        "repo": "fenix",
+        "rev": "952cedfc3f0f01f9936eba83a782de80059efb1f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "fenix",
+        "type": "github"
+      }
+    },
+    "fenix_3": {
+      "inputs": {
+        "nixpkgs": [
+          "launch",
+          "nixpkgs"
+        ],
+        "rust-analyzer-src": "rust-analyzer-src_3"
       },
       "locked": {
         "lastModified": 1790858958,
@@ -203,13 +262,13 @@
         "type": "github"
       }
     },
-    "fenix_3": {
+    "fenix_4": {
       "inputs": {
         "nixpkgs": [
           "serve",
           "nixpkgs"
         ],
-        "rust-analyzer-src": "rust-analyzer-src_3"
+        "rust-analyzer-src": "rust-analyzer-src_4"
       },
       "locked": {
         "lastModified": 1792148656,
@@ -453,8 +512,8 @@
     },
     "launch": {
       "inputs": {
-        "crane": "crane_2",
-        "fenix": "fenix_2",
+        "crane": "crane_3",
+        "fenix": "fenix_3",
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
@@ -802,6 +861,7 @@
         "amethyst-mod-manager": "amethyst-mod-manager",
         "asd-ste100-skill": "asd-ste100-skill",
         "difftastic": "difftastic",
+        "drive": "drive",
         "ghostty": "ghostty",
         "home-manager": "home-manager_2",
         "hunk": "hunk",
@@ -839,6 +899,23 @@
     "rust-analyzer-src_2": {
       "flake": false,
       "locked": {
+        "lastModified": 1796925126,
+        "narHash": "sha256-3w72UZ1kY6xbbfEHk9IphAtDS/gHTDqafJHa46+pUvQ=",
+        "owner": "rust-lang",
+        "repo": "rust-analyzer",
+        "rev": "d5d259d6769ff484fba5245bc33b06cd5810d527",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rust-lang",
+        "ref": "nightly",
+        "repo": "rust-analyzer",
+        "type": "github"
+      }
+    },
+    "rust-analyzer-src_3": {
+      "flake": false,
+      "locked": {
         "lastModified": 1790532271,
         "narHash": "sha256-j8y/AO3AMDF9p+11aIDhnA21JnNj5PjvcejTI43vI8Q=",
         "owner": "rust-lang",
@@ -853,7 +930,7 @@
         "type": "github"
       }
     },
-    "rust-analyzer-src_3": {
+    "rust-analyzer-src_4": {
       "flake": false,
       "locked": {
         "lastModified": 1792086358,
@@ -872,8 +949,8 @@
     },
     "serve": {
       "inputs": {
-        "crane": "crane_3",
-        "fenix": "fenix_3",
+        "crane": "crane_4",
+        "fenix": "fenix_4",
         "nixpkgs": [
           "nixpkgs"
         ]

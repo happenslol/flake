@@ -32,6 +32,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    drive = {
+      url = "git+ssh://git@github.com/happenslol/drive";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -114,6 +119,7 @@
         nix-index-database.nixosModules.nix-index
         sops-nix.nixosModules.sops
         inputs.launch.nixosModules.default
+        inputs.drive.nixosModules.default
         ./modules/pia-vpn.nix
         ./system.nix
         (./. + "/hosts/${hostname}/hardware-configuration.nix")

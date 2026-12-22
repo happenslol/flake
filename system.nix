@@ -204,6 +204,11 @@ in {
 
     launch.enable = true;
 
+    drive = {
+      enable = true;
+      portal.desktops = ["niri"];
+    };
+
     uwsm = {
       enable = true;
       waylandCompositors.sway = {
