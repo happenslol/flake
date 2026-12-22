@@ -187,5 +187,6 @@ pkgs: {
     amp
     codex
     omp
+    antigravity-cli
   ];
 }
