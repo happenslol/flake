@@ -157,8 +157,7 @@ binds {
     ISO_Level5_Shift+H { spawn "firefox"; }
     ISO_Level5_Shift+Y { spawn "thunar"; }
 
-    // Dictation: talkie listens while the keys are down
-    Mod+Space repeat=false hotkey-overlay-title="Dictate while held: talkie" { spawn "talkie" "hold"; }
+    Mod+Space repeat=false hotkey-overlay-title="Dictate while held: talkie" { spawn "/home/happens/code/talkie/result/bin/talkie" "hold"; }
 
     Mod+Q repeat=false { close-window; }
 
