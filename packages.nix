@@ -181,6 +181,7 @@ pkgs: {
   llm-agents = with pkgs.llm-agents; [
     ccusage
     ccstatusline
+    pkgs.animations-dev-skills
     pkgs.claude-comment-review
     opencode
     pi

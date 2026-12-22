@@ -56,6 +56,7 @@ inputs: self: super: {
   # inherit (super.callPackage ./apps/fonts.nix {}) dm-sans satoshi;
 
   # Apps we package ourselves; see ./apps/.
+  animations-dev-skills = self.callPackage ./apps/animations-dev-skills {};
   claude-comment-review = self.callPackage ./apps/claude-comment-review {};
   codelldb = self.callPackage ./apps/codelldb.nix {};
   dbdelve = self.callPackage ./apps/dbdelve.nix {};

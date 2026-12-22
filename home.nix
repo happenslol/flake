@@ -184,6 +184,13 @@ in {
         fi
       '';
 
+    activation.animationsDevSkills = lib.hm.dag.entryAfter ["linkGeneration"] ''
+      if [ ! -e "${home}/.claude/skills/animate" ] || [ ! -e "${home}/.agents/skills/animate" ]; then
+        run ${lib.getExe pkgs.animations-dev-skills} \
+          || warnEcho "Could not install the animations.dev skills, run animations-dev-skills to retry"
+      fi
+    '';
+
     # Compiles the custom themes in config/bat/themes, which delta reads too.
     activation.batCache = lib.hm.dag.entryAfter ["linkGeneration"] ''
       run ${lib.getExe pkgs.bat} cache --build
