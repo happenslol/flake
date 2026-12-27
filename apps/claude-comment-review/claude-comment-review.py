@@ -1,18 +1,23 @@
-"""Claude Code hooks that review the comments an agent adds during a turn.
+"""Claude Code hooks that review the comments an agent adds to the files it edits.
 
 `snapshot` reads a PreToolUse payload for Edit, MultiEdit or Write and stores the
-target file as it was before the turn's first edit to it.
+target file as it was before its first edit since the last review.
 
-`review` reads a Stop payload, finds the comments that are new relative to those
-snapshots, and asks a headless omp session to keep, delete or rewrite each one
-by the rules in ~/.claude/comment-rules.md. A decision is applied only when the
-file's code tokens and syntax error count stay the same, so only comments
-change.
-Applied or not, every decision is appended to the log in the state directory.
-The snapshots are cleared once a review succeeds, so each turn starts from a
-fresh baseline.
+A review finds the comments that are new relative to those snapshots and asks a
+headless omp session to keep, delete or rewrite each one by the rules in
+~/.claude/comment-rules.md. A decision is applied only when the file's code
+tokens and syntax error count stay the same, so only comments change. A file
+whose changes were fully staged is staged again. Every decision is appended to
+the log in the state directory, and the snapshots are cleared once a review
+succeeds.
 
-Both commands exit 0 and print at most a `systemMessage` for the user.
+`precommit` reads a PreToolUse payload for Bash and runs a review when the
+command commits, so the commit includes its result; the agent learns what
+changed from the hook's additional context. `review` reads a Stop payload and
+runs a review of what is left.
+
+Every command exits 0; the output is at most a `systemMessage` for the user
+and additional context for the agent.
 """
 
 import base64
@@ -49,6 +54,8 @@ STALE_SESSION_SECONDS = 7 * 24 * 3600
 MAX_LOG_BYTES = 5 * 1024 * 1024
 CONTEXT_BEFORE = 4
 CONTEXT_AFTER = 8
+
+COMMIT_COMMAND = re.compile(r"\bgit\b[^|;&\n]*\bcommit\b")
 
 PROSE_LANGUAGES = {
     "markdown",
@@ -161,7 +168,7 @@ def session_dir(payload: dict) -> Path:
 
 
 def snapshot(payload: dict) -> None:
-    """Stores the edit target's current content unless this turn already has a snapshot of it."""
+    """Stores the edit target's current content unless a snapshot of it is pending review."""
     tool_input = payload.get("tool_input") or {}
     path = tool_input.get("file_path")
     if not path:
@@ -211,7 +218,11 @@ def is_docstring(node) -> bool:
 
 
 def collect_comments(root, source: bytes, language: str) -> list[Comment]:
-    """Returns the comments under `root` in document order, trailing newlines excluded."""
+    """Returns the comments under `root` in document order, trailing newlines excluded.
+
+    Single-line comments on consecutive lines that share a column and a marker,
+    with nothing else on their lines, come back as one comment.
+    """
     found = []
     stack = [root]
     while stack:
@@ -224,7 +235,43 @@ def collect_comments(root, source: bytes, language: str) -> list[Comment]:
             found.append(Comment(node.start_byte, end, text))
         else:
             stack.extend(reversed(node.children))
-    return found
+    return merge_line_comments(found, source)
+
+
+def marker(text: str) -> str:
+    return re.match(r"[^\w\s]*", text).group()
+
+
+def merge_line_comments(comments: list[Comment], source: bytes) -> list[Comment]:
+    merged: list[Comment] = []
+    for comment in comments:
+        previous = merged[-1] if merged else None
+        if previous and continues(previous, comment, source):
+            end = comment.end
+            text = source[previous.start : end].decode("utf-8", "replace")
+            merged[-1] = Comment(previous.start, end, text)
+        else:
+            merged.append(comment)
+    return merged
+
+
+def continues(block: Comment, comment: Comment, source: bytes) -> bool:
+    """Whether `comment` is a single-line comment on the line after `block`, aligned with it and in the same style."""
+    if "\n" in comment.text or marker(comment.text).startswith(("'", '"')):
+        return False
+    first_line = block.text.split("\n", 1)[0]
+    if marker(first_line) != marker(comment.text):
+        return False
+    gap = source[block.end : comment.start]
+    if gap.count(b"\n") != 1 or gap.strip():
+        return False
+    block_start, _ = line_bounds(source, block.start, block.end)
+    comment_start, comment_end = line_bounds(source, comment.start, comment.end)
+    return (
+        source[block_start : block.start] == source[comment_start : comment.start]
+        and not source[block_start : block.start].strip()
+        and not source[comment.end : comment_end].strip()
+    )
 
 
 def count_errors(root, language: str) -> int:
@@ -412,8 +459,38 @@ def find_items(snapshots: list[Path]) -> list[Item]:
     return items
 
 
-def apply_decisions(items: list[Item], decisions: dict[str, dict]) -> list[dict]:
-    """Applies the decisions for one file's items bottom-up and returns a log record per item."""
+def staging_state(path: str) -> str | None:
+    """Returns "staged" when the file's index entry holds changes and matches its working tree, "partial" when both differ, None otherwise."""
+    directory, name = os.path.split(path)
+
+    def git(*args: str) -> int:
+        command = ["git", "-C", directory, *args, "--", name]
+        return subprocess.run(command, capture_output=True).returncode
+
+    if git("ls-files", "--error-unmatch") != 0:
+        return None
+    if git("diff", "--cached", "--quiet", "--no-ext-diff") == 0:
+        return None
+    return "staged" if git("diff", "--quiet", "--no-ext-diff") == 0 else "partial"
+
+
+def restage(path: str) -> bool:
+    directory, name = os.path.split(path)
+    command = ["git", "-C", directory, "add", "--", name]
+    return subprocess.run(command, capture_output=True).returncode == 0
+
+
+@dataclass
+class FileOutcome:
+    """What a review did to one file: outcome counts, and "restaged" or "unstaged" when the file had staged changes."""
+
+    path: str
+    counts: Counter
+    staging: str | None = None
+
+
+def apply_decisions(items: list[Item], decisions: dict[str, dict]) -> tuple[list[dict], FileOutcome]:
+    """Applies the decisions for one file's items bottom-up and keeps fully staged files fully staged."""
     first = items[0]
     path, language, parser, original = first.path, first.language, first.parser, first.source
     expected = fingerprint(parser, original, language)
@@ -445,14 +522,20 @@ def apply_decisions(items: list[Item], decisions: dict[str, dict]) -> list[dict]
         source = candidate
         record["outcome"] = "deleted" if action == "delete" else "rewritten"
 
+    staging = None
     if source != original:
         if Path(path).read_bytes() != original:
             for record in records:
                 if record["outcome"] in ("deleted", "rewritten"):
                     record["outcome"] = "stale"
         else:
+            state = staging_state(path)
             Path(path).write_bytes(source)
-    return records
+            if state == "staged":
+                staging = "restaged" if restage(path) else "unstaged"
+            elif state == "partial":
+                staging = "unstaged"
+    return records, FileOutcome(path, Counter(r["outcome"] for r in records), staging)
 
 
 def write_log(records: list[dict], payload: dict) -> None:
@@ -462,7 +545,12 @@ def write_log(records: list[dict], payload: dict) -> None:
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
     with LOG_PATH.open("a") as f:
         for record in records:
-            entry = {"time": stamp, "session": payload.get("session_id"), **record}
+            entry = {
+                "time": stamp,
+                "session": payload.get("session_id"),
+                "event": payload.get("hook_event_name"),
+                **record,
+            }
             f.write(json.dumps(entry) + "\n")
 
 
@@ -478,12 +566,13 @@ def prune_stale_sessions() -> None:
             pass
 
 
-def review(payload: dict) -> str | None:
-    """Reviews this turn's new comments and returns a summary for the user, if there were any."""
+def review_pending(payload: dict) -> list[FileOutcome]:
+    """Reviews the session's new comments since its snapshots, clears the snapshots, and returns one outcome per file with new comments."""
     prune_stale_sessions()
     directory = session_dir(payload)
     snapshots = sorted(directory.glob("*.json")) if directory.exists() else []
     items = find_items(snapshots)
+    outcomes = []
 
     if items:
         if not RULES_PATH.exists():
@@ -497,15 +586,20 @@ def review(payload: dict) -> str | None:
         by_path: dict[str, list[Item]] = {}
         for item in items:
             by_path.setdefault(item.path, []).append(item)
-        records = [r for group in by_path.values() for r in apply_decisions(group, decisions)]
+        records = []
+        for group in by_path.values():
+            file_records, outcome = apply_decisions(group, decisions)
+            records += file_records
+            outcomes.append(outcome)
         write_log(records, payload)
 
     for snapshot_path in snapshots:
         snapshot_path.unlink(missing_ok=True)
+    return outcomes
 
-    if not items:
-        return None
-    counts = Counter(r["outcome"] for r in records)
+
+def summary(outcomes: list[FileOutcome]) -> str:
+    counts = sum((o.counts for o in outcomes), Counter())
     labels = [
         ("deleted", "deleted"),
         ("rewritten", "rewrote"),
@@ -517,26 +611,85 @@ def review(payload: dict) -> str | None:
     return f"comment review: {', '.join(parts)} · log: {LOG_PATH}"
 
 
+def agent_notice(outcomes: list[FileOutcome], cwd: str) -> str | None:
+    """Returns the note that tells the agent which files the review changed, or None when it changed none."""
+    lines = []
+    for outcome in outcomes:
+        changes = [
+            f"{label} {count} comment{'' if count == 1 else 's'}"
+            for key, label in (("deleted", "deleted"), ("rewritten", "rewrote"))
+            if (count := outcome.counts[key])
+        ]
+        if not changes:
+            continue
+        path = outcome.path
+        if path.startswith(cwd + os.sep):
+            path = os.path.relpath(path, cwd)
+        line = f"- {path}: {', '.join(changes)}"
+        if outcome.staging == "restaged":
+            line += " (staged again)"
+        elif outcome.staging == "unstaged":
+            line += " (not staged: the file has other unstaged changes)"
+        lines.append(line)
+    if not lines:
+        return None
+    return "\n".join(
+        [
+            "Before this command ran, the comment-review hook deleted or rewrote "
+            "comments in these files by the user's comment rules. These edits are "
+            "intended: keep them, and read a file again before editing it.",
+            *lines,
+        ]
+    )
+
+
+def precommit(payload: dict) -> dict | None:
+    """Reviews pending comments before a Bash command that commits, so the commit includes the result."""
+    command = (payload.get("tool_input") or {}).get("command") or ""
+    if not COMMIT_COMMAND.search(command):
+        return None
+    outcomes = review_pending(payload)
+    if not outcomes:
+        return None
+    output: dict = {"systemMessage": summary(outcomes)}
+    notice = agent_notice(outcomes, payload.get("cwd") or os.getcwd())
+    if notice:
+        output["hookSpecificOutput"] = {
+            "hookEventName": "PreToolUse",
+            "additionalContext": notice,
+        }
+    return output
+
+
+def stop(payload: dict) -> dict | None:
+    """Reviews the comments left at the end of a turn."""
+    outcomes = review_pending(payload)
+    return {"systemMessage": summary(outcomes)} if outcomes else None
+
+
+COMMANDS = {"snapshot": snapshot, "precommit": precommit, "review": stop}
+
+
 def main() -> int:
     if os.environ.get(GUARD_VAR):
         return 0
-    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    name = sys.argv[1] if len(sys.argv) > 1 else ""
+    handler = COMMANDS.get(name)
     try:
         payload = json.load(sys.stdin)
     except ValueError:
         return 0
+    if handler is None or not isinstance(payload, dict):
+        return 0
     try:
-        if command == "snapshot":
-            snapshot(payload)
-        elif command == "review":
-            message = review(payload)
-            if message:
-                print(json.dumps({"systemMessage": message}))
+        output = handler(payload)
+        if output:
+            print(json.dumps(output))
     except Exception as error:
-        if command == "review":
+        if name in ("precommit", "review"):
             print(json.dumps({"systemMessage": f"comment review failed: {error}"}))
         else:
-            print(f"claude-comment-review {command}: {error}", file=sys.stderr)
+            print(f"claude-comment-review {name}: {error}", file=sys.stderr)
     return 0
 
 
