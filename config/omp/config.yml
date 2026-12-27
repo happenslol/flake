@@ -1,9 +1,9 @@
 setupVersion: 3
 modelRoles:
-  default: openrouter/z-ai/glm-5.3-flash:high
   vision: openrouter/google/gemini-3.7-flash
   smol: openrouter/google/gemini-2.5-flash:medium
   slow: openrouter/z-ai/glm-5.3:max
+  default: openrouter/z-ai/glm-5.4:high
 hideThinkingBlock: true
 composer:
   shape: rail

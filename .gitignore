@@ -7,3 +7,4 @@
 /.pnpm-store
 /config/herdr/mods/*/gpui-kit.d.ts
 /config/herdr/mods/*/jsconfig.json
+/config/omp/config.yml.lock
