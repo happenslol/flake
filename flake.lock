@@ -183,11 +183,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797850499,
-        "narHash": "sha256-F+fAppZe4ea/3ezf4cv/3c2NQIYux46zSwYR7J/RAZU=",
+        "lastModified": 1798028280,
+        "narHash": "sha256-25VqjzDiupb0QPx92sluPd9q4Gt2T4ESRTGO3yl57fs=",
         "ref": "refs/heads/main",
-        "rev": "c8169e4ab05952087436980ab3b318f42fcf8506",
-        "revCount": 16,
+        "rev": "67101bfd6de2404bb14f4df37ef9a00786398cce",
+        "revCount": 20,
         "type": "git",
         "url": "ssh://git@github.com/happenslol/drive"
       },
