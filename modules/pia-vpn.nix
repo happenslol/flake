@@ -4,550 +4,178 @@
   pkgs,
   ...
 }: let
+  inherit (lib) mkEnableOption mkIf mkMerge mkOption types;
+
   cfg = config.services.pia-vpn;
-in
-  with lib; {
-    options.services.pia-vpn = {
-      enable = mkEnableOption "Private Internet Access VPN service.";
 
-      certificateFile = mkOption {
-        type = types.path;
-        description = ''
-          Path to the CA certificate for Private Internet Access servers.
+  netnsUnit = "netns-${cfg.namespace}.service";
+  netnsPath = "/run/netns/${cfg.namespace}";
+  resolvConf = "netns/${cfg.namespace}/resolv.conf";
+  ip = "${pkgs.iproute2}/bin/ip";
 
-          This is provided as <filename>ca.rsa.4096.crt</filename>.
-        '';
-      };
+  tunnel = pkgs.writeShellApplication {
+    name = "pia-vpn";
+    runtimeInputs = with pkgs; [coreutils curl gawk iproute2 jq wireguard-tools];
+    text = builtins.readFile ./pia-vpn.sh;
+  };
 
-      environmentFile = mkOption {
-        type = types.path;
-        description = ''
-          Path to an environment file with the following contents:
+  portHook = pkgs.writeShellScript "pia-vpn-port-hook" cfg.portForward.script;
+in {
+  options.services.pia-vpn = {
+    enable = mkEnableOption "a Private Internet Access WireGuard tunnel inside a network namespace";
 
-          <programlisting>
-          PIA_USER=''${username}
-          PIA_PASS=''${password}
-          </programlisting>
-        '';
-      };
-
-      interface = mkOption {
-        type = types.str;
-        default = "wg0";
-        description = ''
-          WireGuard interface to create for the VPN connection.
-        '';
-      };
-
-      namespace = mkOption {
-        type = types.nullOr types.str;
-        default = null;
-        description = ''
-          Network namespace to create the WireGuard interface in.
-          If null, the interface will be created in the default namespace.
-        '';
-      };
-
-      region = mkOption {
-        type = types.str;
-        default = "";
-        description = ''
-          Name of the region to connect to.
-          See https://serverlist.piaservers.net/vpninfo/servers/v4
-        '';
-      };
-
-      maxLatency = mkOption {
-        type = types.float;
-        default = 0.1;
-        description = ''
-          Maximum latency to allow for auto-selection of VPN server,
-          in seconds. Does nothing if region is specified.
-        '';
-      };
-
-      netdevConfig = mkOption {
-        type = types.str;
-        default = ''
-          [NetDev]
-          Description = WireGuard PIA network device
-          Name = ''${interface}
-          Kind = wireguard
-
-          [WireGuard]
-          PrivateKey = $privateKey
-
-          [WireGuardPeer]
-          PublicKey = $(echo "$json" | jq -r '.server_key')
-          AllowedIPs = 0.0.0.0/0, ::/0
-          Endpoint = ''${wg_ip}:$(echo "$json" | jq -r '.server_port')
-          PersistentKeepalive = 25
-        '';
-        description = ''
-          Configuration of 60-''${cfg.interface}.netdev
-        '';
-      };
-
-      networkConfig = mkOption {
-        type = types.str;
-        default = ''
-          [Match]
-          Name = ''${interface}
-
-          [Link]
-          RequiredForOnline = no
-
-          [Network]
-          Description = WireGuard PIA network interface
-          Address = ''${peerip}/32
-
-          [RoutingPolicyRule]
-          From = ''${peerip}
-          Table = 42
-
-          [Route]
-          Table = 42
-          Destination = 0.0.0.0/0
-        '';
-        description = ''
-          Configuration of 60-''${cfg.interface}.network
-        '';
-      };
-
-      preUp = mkOption {
-        type = types.lines;
-        default = "";
-        description = ''
-          Commands called at the start of the interface setup.
-        '';
-      };
-
-      postUp = mkOption {
-        type = types.lines;
-        default = "";
-        description = ''
-          Commands called at the end of the interface setup.
-        '';
-      };
-
-      preDown = mkOption {
-        type = types.lines;
-        default = "";
-        description = ''
-          Commands called before the interface is taken down.
-        '';
-      };
-
-      postDown = mkOption {
-        type = types.lines;
-        default = "";
-        description = ''
-          Commands called after the interface is taken down.
-        '';
-      };
-
-      portForward = {
-        enable = mkEnableOption "port forwarding through the PIA VPN connection.";
-
-        script = mkOption {
-          type = types.lines;
-          default = "";
-          description = ''
-            Script to execute, with <varname>$port</varname> set to the forwarded port.
-          '';
-        };
-      };
+    certificateFile = mkOption {
+      type = types.path;
+      description = ''
+        CA certificate of the Private Internet Access servers, published as
+        `ca.rsa.4096.crt`.
+      '';
     };
 
-    config = mkIf cfg.enable {
-      boot.kernelModules = ["wireguard"];
+    environmentFile = mkOption {
+      type = types.path;
+      description = ''
+        Environment file defining `PIA_USER` and `PIA_PASS`.
+      '';
+    };
 
-      systemd.network.enable = true;
-      systemd.network.wait-online.enable = false;
+    namespace = mkOption {
+      type = types.str;
+      default = "pia";
+      description = ''
+        Network namespace holding the tunnel. Its only route to the outside
+        is the WireGuard interface.
+      '';
+    };
 
-      systemd.services.pia-vpn = {
-        description = "Connect to Private Internet Access on ${cfg.interface}";
-        path = with pkgs; [bash curl gawk jq wireguard-tools iproute2];
-        requires = ["network-online.target"];
-        after = ["network.target" "network-online.target"];
-        wantedBy = ["multi-user.target"];
-        restartIfChanged = false;
+    interface = mkOption {
+      type = types.str;
+      default = "wg0";
+      description = ''
+        Name of the WireGuard interface inside the namespace.
+      '';
+    };
 
-        unitConfig = {
-          ConditionFileNotEmpty = [
-            "${cfg.certificateFile}"
-            cfg.environmentFile
-          ];
-        };
+    regions = mkOption {
+      type = types.listOf types.str;
+      default = [];
+      example = ["de-frankfurt" "de_berlin"];
+      description = ''
+        Region ids in order of preference. The tunnel connects to the first
+        one that offers a WireGuard server. When none of them does or the
+        list is empty, it connects to the region with the lowest latency
+        among those hosted in the country they are named after. See
+        <https://serverlist.piaservers.net/vpninfo/servers/v6>.
+      '';
+    };
 
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-          Restart = "on-failure";
-          EnvironmentFile = cfg.environmentFile;
+    maxLatency = mkOption {
+      type = types.float;
+      default = 0.1;
+      description = ''
+        Connect timeout in seconds when probing for the region with the
+        lowest latency.
+      '';
+    };
 
-          CacheDirectory = "pia-vpn";
-          StateDirectory = "pia-vpn";
-        };
+    dns = mkOption {
+      type = types.listOf types.str;
+      default = ["10.0.0.243"];
+      description = ''
+        Nameservers used inside the namespace.
+      '';
+    };
 
-        script = ''
-          set -x
-          printServerLatency() {
-            serverIP="$1"
-            regionID="$2"
-            regionName="$(echo ''${@:3} |
-              sed 's/ false//' | sed 's/true/(geo)/')"
-            time=$(LC_NUMERIC=en_US.utf8 curl -o /dev/null -s \
-              --connect-timeout ${toString cfg.maxLatency} \
-              --write-out "%{time_connect}" \
-              http://$serverIP:443)
-            if [ $? -eq 0 ]; then
-              >&2 echo Got latency ''${time}s for region: $regionName
-              echo $time $regionID $serverIP
-            fi
-          }
-          export -f printServerLatency
+    confinedServices = mkOption {
+      type = types.listOf types.str;
+      default = [];
+      example = ["transmission"];
+      description = ''
+        Names of systemd services that run inside the namespace, with all
+        of their traffic and DNS lookups going through the tunnel.
+      '';
+    };
 
-          echo Fetching regions...
-          serverlist='https://serverlist.piaservers.net/vpninfo/servers/v4'
-          allregions=$((curl --no-progress-meter -m 5 \
-            --retry 30 --retry-delay 2 --retry-all-errors \
-            "$serverlist" || true) | head -1)
+    portForward = {
+      enable = mkEnableOption "port forwarding through the tunnel";
 
-          region="$(echo $allregions |
-                      jq --arg REGION_ID "${cfg.region}" -r '.regions[] | select(.id==$REGION_ID)')"
-          if [ -z "''${region}" ]; then
-            echo Determining region...
-            filtered="$(echo $allregions | jq -r '.regions[]
-                      ${optionalString cfg.portForward.enable "| select(.port_forward==true)"}
-                      | .servers.meta[0].ip+" "+.id+" "+.name+" "+(.geo|tostring)')"
-            best="$(echo "$filtered" | xargs -I{} bash -c 'printServerLatency {}' |
-                    sort | head -1 | awk '{ print $2 }')"
-            if [ -z "$best" ]; then
-              >&2 echo "No region found with latency under ${toString cfg.maxLatency} s. Stopping."
-              exit 1
-            fi
-            region="$(echo $allregions |
-                      jq --arg REGION_ID "$best" -r '.regions[] | select(.id==$REGION_ID)')"
-          fi
-          echo Using region $(echo $region | jq -r '.id')
-
-          meta_ip="$(echo $region | jq -r '.servers.meta[0].ip')"
-          meta_hostname="$(echo $region | jq -r '.servers.meta[0].cn')"
-          wg_ip="$(echo $region | jq -r '.servers.wg[0].ip')"
-          wg_hostname="$(echo $region | jq -r '.servers.wg[0].cn')"
-          echo "$region" > $STATE_DIRECTORY/region.json
-
-          echo Fetching token from $meta_ip...
-          tokenResponse="$(curl -s --location --request POST \
-            --no-progress-meter -m 5 \
-            'https://www.privateinternetaccess.com/api/client/v2/token' \
-            --form "username=$PIA_USER" \
-            --form "password=$PIA_PASS" || true)"
-          token="$(echo "$tokenResponse" | jq -r '.token // empty')"
-          if [ -z "$token" ]; then
-            >&2 echo "Failed to generate token. Response: $tokenResponse"
-            exit 1
-          fi
-          echo "$tokenResponse" > $STATE_DIRECTORY/token.json
-
-          echo Connecting to the PIA WireGuard API on $wg_ip...
-          privateKey="$(wg genkey)"
-          publicKey="$(echo "$privateKey" | wg pubkey)"
-          json="$(curl --no-progress-meter -m 5 -G \
-            --connect-to "$wg_hostname::$wg_ip:" \
-            --cacert "${cfg.certificateFile}" \
-            --data-urlencode "pt=''${token}" \
-            --data-urlencode "pubkey=$publicKey" \
-            "https://''${wg_hostname}:1337/addKey" || true)"
-          status="$(echo "$json" | jq -r '.status' || true)"
-          if [ "$status" != "OK" ]; then
-            >&2 echo "Server did not return OK. Stopping."
-            >&2 echo "$json"
-            exit 1
-          fi
-
-          echo Creating network interface ${cfg.interface}.
-          echo "$json" > $STATE_DIRECTORY/wireguard.json
-          # New connection: any cached port-forwarding signature is now stale.
-          rm -f $STATE_DIRECTORY/portforward.json
-
-          gateway="$(echo "$json" | jq -r '.server_ip')"
-          servervip="$(echo "$json" | jq -r '.server_vip')"
-          peerip=$(echo "$json" | jq -r '.peer_ip')
-
-          mkdir -p /run/systemd/network/
-          touch /run/systemd/network/60-${cfg.interface}.{netdev,network}
-          chown root:systemd-network /run/systemd/network/60-${cfg.interface}.{netdev,network}
-          chmod 640 /run/systemd/network/60-${cfg.interface}.{netdev,network}
-
-          interface="${cfg.interface}"
-
-          cat > /run/systemd/network/60-${cfg.interface}.netdev <<EOF
-          ${cfg.netdevConfig}
-          EOF
-
-          cat > /run/systemd/network/60-${cfg.interface}.network <<EOF
-          ${cfg.networkConfig}
-          EOF
-
-          echo Bringing up network interface ${cfg.interface}.
-
-          ${cfg.preUp}
-
-          networkctl reload
-
-          ${optionalString (cfg.namespace != null) ''
-            # Wait for interface to be created by systemd-networkd
-            for i in {1..30}; do
-              if ip link show ${cfg.interface} &>/dev/null; then
-                echo "Interface ${cfg.interface} detected"
-                break
-              fi
-              echo "Waiting for ${cfg.interface} to be created..."
-              sleep 1
-            done
-
-            if ! ip link show ${cfg.interface} &>/dev/null; then
-              echo "Interface ${cfg.interface} was not created after waiting"
-              exit 1
-            fi
-
-            # Ensure namespace exists
-            if ! ip netns list | grep -q "${cfg.namespace}"; then
-              echo "Creating network namespace ${cfg.namespace}"
-              ip netns add ${cfg.namespace}
-            fi
-
-            # Move interface to namespace
-            echo "Moving ${cfg.interface} to namespace ${cfg.namespace}"
-            ip link set ${cfg.interface} netns ${cfg.namespace}
-
-            # Stop systemd-networkd from recreating ${cfg.interface} in the host namespace
-            # (otherwise it spawns a duplicate that steals the WireGuard peer session).
-            rm -f /run/systemd/network/60-${cfg.interface}.netdev /run/systemd/network/60-${cfg.interface}.network
-            networkctl reload
-            ip link delete ${cfg.interface} 2>/dev/null || true
-
-            # Configure interface in namespace
-            echo "Configuring ${cfg.interface} in namespace ${cfg.namespace}"
-            ip -n ${cfg.namespace} address add ''${peerip}/32 dev ${cfg.interface}
-            ip -n ${cfg.namespace} link set ${cfg.interface} up
-            ip -n ${cfg.namespace} link set lo up
-
-            # Add default route through VPN
-            ip -n ${cfg.namespace} route add default dev ${cfg.interface}
-
-            echo "${cfg.interface} is up in namespace ${cfg.namespace}"
-          ''}
-
-          ${optionalString (cfg.namespace == null) ''
-            # Bring up interface in default namespace (if not using namespace)
-            networkctl up ${cfg.interface}
-            ${pkgs.systemd}/lib/systemd/systemd-networkd-wait-online -i ${cfg.interface}
-          ''}
-
-          ${cfg.postUp}
-        '';
-
-        preStop = ''
-          echo Removing network interface ${cfg.interface}.
-
-          interface="${cfg.interface}"
-
-          ${cfg.preDown}
-
-          ${optionalString (cfg.namespace != null) ''
-            # If interface is in namespace, delete it from there
-            if ip netns exec ${cfg.namespace} ip link show ${cfg.interface} &>/dev/null; then
-              echo "Deleting ${cfg.interface} from namespace ${cfg.namespace}"
-              ip netns exec ${cfg.namespace} ip link delete ${cfg.interface} || true
-            fi
-          ''}
-
-          rm /run/systemd/network/60-${cfg.interface}.{netdev,network} || true
-
-          ${optionalString (cfg.namespace == null) ''
-            # Only use networkctl if not using namespace
-            echo Bringing down network interface ${cfg.interface}.
-            networkctl down ${cfg.interface}
-            networkctl delete ${cfg.interface}
-          ''}
-
-          networkctl reload
-
-          ${cfg.postDown}
+      script = mkOption {
+        type = types.lines;
+        default = "";
+        description = ''
+          Shell commands run inside the namespace each time the forwarded
+          port is bound, with `$port` set to the port. A non-zero exit
+          status reruns them after 30 seconds.
         '';
       };
+    };
+  };
 
-      systemd.services.pia-vpn-portforward = mkIf cfg.portForward.enable {
-        description = "Configure port-forwarding for PIA connection ${cfg.interface}";
-        path = with pkgs; [curl jq iproute2];
-        after = ["pia-vpn.service"];
-        bindsTo = ["pia-vpn.service"];
-        wantedBy = ["pia-vpn.service"];
-        restartIfChanged = false;
+  config = mkIf cfg.enable {
+    boot.kernelModules = ["wireguard"];
 
-        unitConfig = {
-          ConditionFileNotEmpty = [
-            "${cfg.certificateFile}"
-            cfg.environmentFile
-          ];
+    environment.etc.${resolvConf}.text = lib.concatMapStrings (server: "nameserver ${server}\n") cfg.dns;
+
+    systemd.services = mkMerge [
+      (lib.genAttrs cfg.confinedServices (_: {
+        bindsTo = [netnsUnit];
+        after = [netnsUnit];
+        serviceConfig = {
+          NetworkNamespacePath = netnsPath;
+          BindReadOnlyPaths = ["/etc/${resolvConf}:/etc/resolv.conf"];
+          # glibc resolves hostnames through the nscd socket when it is
+          # reachable, which answers from the host's network namespace.
+          InaccessiblePaths = ["-/run/nscd"];
+        };
+      }))
+
+      {
+        "netns-${cfg.namespace}" = {
+          description = "Network namespace ${cfg.namespace}";
+          restartIfChanged = false;
+          stopIfChanged = false;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = [
+              "${pkgs.bash}/bin/sh -c '[ -e ${netnsPath} ] || ${ip} netns add ${cfg.namespace}'"
+              "${ip} -n ${cfg.namespace} link set lo up"
+            ];
+            ExecStop = "${ip} netns delete ${cfg.namespace}";
+          };
         };
 
-        serviceConfig =
-          {
-            Type = "notify";
-            Restart = "always";
-            CacheDirectory = "pia-vpn";
-            StateDirectory = "pia-vpn";
-            RestartSec = "10s";
-            RestartSteps = "10";
-            RestartMaxDelaySec = "15min";
-            EnvironmentFile = cfg.environmentFile;
-          }
-          // optionalAttrs (cfg.namespace != null) {
-            NetworkNamespacePath = "/var/run/netns/${cfg.namespace}";
+        pia-vpn = {
+          description = "Private Internet Access tunnel in network namespace ${cfg.namespace}";
+          wantedBy = ["multi-user.target"];
+          wants = ["network-online.target"];
+          after = ["network-online.target" netnsUnit];
+          bindsTo = [netnsUnit];
+          unitConfig.StartLimitIntervalSec = 0;
+
+          environment = {
+            PIA_CA_CERT = "${cfg.certificateFile}";
+            PIA_NETNS = cfg.namespace;
+            PIA_INTERFACE = cfg.interface;
+            PIA_REGIONS = lib.concatStringsSep " " cfg.regions;
+            PIA_MAX_LATENCY = toString cfg.maxLatency;
+            PIA_PORT_FORWARD =
+              if cfg.portForward.enable
+              then "1"
+              else "0";
+            PIA_PORT_HOOK = lib.optionalString (cfg.portForward.script != "") "${portHook}";
           };
 
-        script = ''
-          if [ ! -f $STATE_DIRECTORY/region.json ]; then
-            echo "Region information not found; is pia-vpn.service running?" >&2
-            exit 1
-          fi
-          region="$(cat $STATE_DIRECTORY/region.json)"
-
-          if [ ! -f $STATE_DIRECTORY/wireguard.json ]; then
-            echo "Connection information not found; is pia-vpn.service running?" >&2
-            exit 1
-          fi
-          wg="$(cat $STATE_DIRECTORY/wireguard.json)"
-
-          wg_hostname="$(echo $region | jq -r '.servers.wg[0].cn')"
-          gateway="$(echo $wg | jq -r '.server_vip')"
-
-          # Request a fresh port-forwarding signature from the gateway. This
-          # needs a PIA auth token, which can only be obtained over the regular
-          # internet -- DNS and direct routing to PIA's meta servers are
-          # unavailable inside the VPN namespace. pia-vpn.service fetches the
-          # token outside the namespace and saves it to token.json.
-          acquireSignature() {
-            if [ ! -f $STATE_DIRECTORY/token.json ]; then
-              echo "No token.json found; restart pia-vpn.service to fetch a token." >&2
-              return 1
-            fi
-            token="$(jq -r '.token // empty' $STATE_DIRECTORY/token.json || true)"
-            if [ -z "$token" ]; then
-              echo "token.json does not contain a token; restart pia-vpn.service." >&2
-              return 1
-            fi
-
-            echo "Requesting port forwarding signature from $gateway..."
-            pfconfig="$(curl --no-progress-meter -m 5 \
-              --interface ${cfg.interface} \
-              --connect-to "$wg_hostname::$gateway:" \
-              --cacert "${cfg.certificateFile}" \
-              -G --data-urlencode "token=''${token}" \
-              "https://''${wg_hostname}:19999/getSignature" || true)"
-            if [ "$(echo "$pfconfig" | jq -r '.status' || true)" != "OK" ]; then
-              echo "Gateway did not return a port forwarding signature:" >&2
-              echo "$pfconfig" >&2
-              return 1
-            fi
-            echo "$pfconfig" > $STATE_DIRECTORY/portforward.json
-          }
-
-          # A signature is valid for roughly two months -- far longer than a
-          # token -- and is reusable across restarts. Reuse the cached one
-          # unless it is missing or expired, so we only need a (short-lived)
-          # token when the VPN connection itself is new.
-          pfconfig=""
-          if [ -f $STATE_DIRECTORY/portforward.json ]; then
-            pfconfig="$(cat $STATE_DIRECTORY/portforward.json)"
-            cachedExpiry="$(echo "$pfconfig" | jq -r '.payload // empty' \
-              | base64 -d 2>/dev/null | jq -r '.expires_at // empty' || true)"
-            if [ -z "$cachedExpiry" ] \
-              || [ "$(date -d "$cachedExpiry" +%s 2>/dev/null || echo 0)" -le "$(date +%s)" ]; then
-              echo "Cached port forwarding signature missing or expired; refreshing."
-              pfconfig=""
-            fi
-          fi
-
-          if [ -z "$pfconfig" ]; then
-            acquireSignature || exit 1
-            pfconfig="$(cat $STATE_DIRECTORY/portforward.json)"
-          fi
-
-          signature="$(echo "$pfconfig" | jq -r '.signature')"
-          payload="$(echo "$pfconfig" | jq -r '.payload')"
-          port="$(echo "$payload" | base64 -d | jq -r '.port')"
-          expires="$(echo "$payload" | base64 -d | jq -r '.expires_at')"
-
-          echo "Port forwarding configuration acquired: port $port expires at $(date --date "$expires")."
-
-          systemd-notify --ready
-
-          echo "Enabling port forwarding..."
-
-          while true; do
-            response="$(curl --no-progress-meter -m 5 -G \
-              --interface ${cfg.interface} \
-              --connect-to "$wg_hostname::$gateway:" \
-              --cacert "${cfg.certificateFile}" \
-              --data-urlencode "payload=''${payload}" \
-              --data-urlencode "signature=''${signature}" \
-              "https://''${wg_hostname}:19999/bindPort" || true)"
-            if [ "$(echo "$response" | jq -r '.status' || true)" != "OK" ]; then
-              echo "Failed to bind port; discarding cached signature." >&2
-              echo "$response" >&2
-              rm -f $STATE_DIRECTORY/portforward.json
-              exit 1
-            fi
-            echo "Bound port $port. Forwarding will expire at $(date --date="$expires")."
-
-            # The hook is best-effort: the downstream service (e.g. the torrent
-            # client) may be momentarily unavailable, e.g. still starting up.
-            # Don't let its failure tear down port forwarding (the unit runs
-            # under "set -e"); retry soon until it succeeds, then settle into
-            # the normal refresh interval.
-            set +e
-            ${cfg.portForward.script}
-            hookStatus=$?
-            set -e
-            if [ "$hookStatus" -ne 0 ]; then
-              echo "portForward.script exited $hookStatus; retrying in 30s." >&2
-              sleep 30
-              continue
-            fi
-
-            sleep 900
-            echo "Checking port forwarding..."
-          done
-        '';
-      };
-
-      # PIA expires the server-side WireGuard session while we are asleep, so
-      # on resume the interface is up but the tunnel is dead. pia-vpn.service is
-      # a oneshot with RemainAfterExit, so systemd parks it at "active (exited)"
-      # and never re-runs it, while pia-vpn-portforward.service retries forever
-      # against the stale gateway from wireguard.json. Nothing recovers without
-      # a manual restart, so reconnect on resume.
-      #
-      # Ordered after the sleep targets rather than sleep.target: sleep.target
-      # is reached before the machine actually suspends, the sleep targets only
-      # once it has come back.
-      systemd.services.pia-vpn-resume = {
-        description = "Reconnect Private Internet Access on ${cfg.interface} after resume";
-        after = ["suspend.target" "hibernate.target" "hybrid-sleep.target" "suspend-then-hibernate.target"];
-        wantedBy = ["suspend.target" "hibernate.target" "hybrid-sleep.target" "suspend-then-hibernate.target"];
-
-        # Restarting the VPN on every nixos-rebuild would be gratuitous.
-        restartIfChanged = false;
-
-        serviceConfig = {
-          Type = "oneshot";
-          ExecStart = "${pkgs.systemd}/bin/systemctl restart pia-vpn.service";
+          serviceConfig = {
+            Type = "exec";
+            ExecStart = lib.getExe tunnel;
+            ExecStopPost = "-${ip} -n ${cfg.namespace} link delete ${cfg.interface}";
+            EnvironmentFile = cfg.environmentFile;
+            Restart = "always";
+            RestartSec = 30;
+          };
         };
-      };
-    };
-  }
+      }
+    ];
+  };
+}

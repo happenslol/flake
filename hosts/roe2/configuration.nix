@@ -66,8 +66,6 @@
   };
 
   systemd.services = {
-    pia-vpn.after = ["systemd-networkd-wait-online.service"];
-
     transmission-dirs = {
       description = "Create Transmission download directories";
       requiredBy = ["transmission.service"];
@@ -75,17 +73,6 @@
       serviceConfig = {
         Type = "oneshot";
         ExecStart = "${pkgs.bash}/bin/bash -c '${pkgs.coreutils}/bin/mkdir -p /srv/transmission/.incomplete'";
-      };
-    };
-
-    transmission = {
-      bindsTo = ["pia-vpn.service"];
-      after = ["pia-vpn.service"];
-      partOf = ["pia-vpn.service"];
-      upheldBy = ["pia-vpn.service"];
-      serviceConfig = {
-        NetworkNamespacePath = "/var/run/netns/pia";
-        BindReadOnlyPaths = ["/etc/netns/pia/resolv.conf:/etc/resolv.conf"];
       };
     };
 
@@ -102,41 +89,11 @@
       };
     };
 
-    radarr = {
-      bindsTo = ["pia-vpn.service"];
-      after = ["pia-vpn.service"];
-      partOf = ["pia-vpn.service"];
-      upheldBy = ["pia-vpn.service"];
-      serviceConfig = {
-        NetworkNamespacePath = "/var/run/netns/pia";
-        BindReadOnlyPaths = ["/etc/netns/pia/resolv.conf:/etc/resolv.conf"];
-        UMask = lib.mkForce "0002";
-      };
-    };
+    radarr.serviceConfig.UMask = lib.mkForce "0002";
 
-    sonarr = {
-      bindsTo = ["pia-vpn.service"];
-      after = ["pia-vpn.service"];
-      partOf = ["pia-vpn.service"];
-      upheldBy = ["pia-vpn.service"];
-      serviceConfig = {
-        NetworkNamespacePath = "/var/run/netns/pia";
-        BindReadOnlyPaths = ["/etc/netns/pia/resolv.conf:/etc/resolv.conf"];
-        UMask = lib.mkForce "0002";
-      };
-    };
+    sonarr.serviceConfig.UMask = lib.mkForce "0002";
 
-    bazarr = {
-      bindsTo = ["pia-vpn.service"];
-      after = ["pia-vpn.service"];
-      partOf = ["pia-vpn.service"];
-      upheldBy = ["pia-vpn.service"];
-      serviceConfig = {
-        NetworkNamespacePath = "/var/run/netns/pia";
-        BindReadOnlyPaths = ["/etc/netns/pia/resolv.conf:/etc/resolv.conf"];
-        UMask = lib.mkForce "0002";
-      };
-    };
+    bazarr.serviceConfig.UMask = lib.mkForce "0002";
 
     radarr-rpc-proxy = {
       description = "Forward Radarr from pia namespace to host";
@@ -177,8 +134,6 @@
       };
     };
   };
-
-  environment.etc."netns/pia/resolv.conf".text = "nameserver 10.0.0.243\n";
 
   services = {
     blueman.enable = true;
@@ -283,7 +238,8 @@
       environmentFile = config.sops.secrets.pia.path;
       certificateFile = ../../pia.ca.rsa.4096.crt;
       namespace = "pia";
-      region = "de-frankfurt";
+      regions = ["de-frankfurt" "de_berlin"];
+      confinedServices = ["transmission" "radarr" "sonarr" "bazarr"];
       portForward = {
         enable = true;
         script = ''
