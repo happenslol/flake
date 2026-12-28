@@ -62,7 +62,7 @@
     # this input and the overlay entry once the PR reaches nixos-unstable.
     # https://github.com/NixOS/nixpkgs/pull/600743
     nixpkgs-discord-phoenix = {
-      url = "github:NixOS/nixpkgs/48984520cc0de1e0e14b2a598588c853f38cd891";
+      url = "github:NixOS/nixpkgs/dba26c616c812554497f4491104157cf53fcd6fb";
       flake = false;
     };
 
