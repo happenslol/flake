@@ -3,6 +3,7 @@ output "DP-1" {
     mode "3840x2160@144.050"
     scale 1.25
     position x=2560 y=0
+    variable-refresh-rate on-demand=true
 }
 
 output "DP-2" {
@@ -51,6 +52,12 @@ workspace "6" {
 
 workspace "9" {
     open-on-output "DP-3"
+}
+
+// CONTROL Resonant
+window-rule {
+    match app-id=r#"^steam_app_3669870$"#
+    variable-refresh-rate true
 }
 
 // zero development
