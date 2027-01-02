@@ -243,9 +243,7 @@
       portForward = {
         enable = true;
         script = ''
-          ${pkgs.curl}/bin/curl -s http://127.0.0.1:9091/transmission/rpc \
-            -H "$(${pkgs.curl}/bin/curl -s http://127.0.0.1:9091/transmission/rpc | ${pkgs.gnugrep}/bin/grep -oP 'X-Transmission-Session-Id: \S+')" \
-            -d '{"method":"session-set","arguments":{"peer-port":'"$port"'}}'
+          ${config.services.transmission.package}/bin/transmission-remote --port "$port" > /dev/null
         '';
       };
     };
