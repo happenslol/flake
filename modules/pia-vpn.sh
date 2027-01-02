@@ -164,20 +164,18 @@ request_port() {
   log "Forwarding port $port."
 }
 
-# Rebinds the forwarded port and runs the port hook once $next_bind has passed.
+# Rebinds the forwarded port once $next_bind has passed and runs the port hook.
 refresh_port() {
-  ((SECONDS >= next_bind)) || return 0
-
   local response
-  response=$(gateway_api bindPort \
-    --data-urlencode "payload=$payload" --data-urlencode "signature=$signature")
-  [[ $(field status "$response") == OK ]] || die "$wg_cn refused to bind port $port: $response"
-
-  if [[ -z $PIA_PORT_HOOK ]] || in_ns env "port=$port" "$PIA_PORT_HOOK"; then
+  if ((SECONDS >= next_bind)); then
+    response=$(gateway_api bindPort \
+      --data-urlencode "payload=$payload" --data-urlencode "signature=$signature")
+    [[ $(field status "$response") == OK ]] || die "$wg_cn refused to bind port $port: $response"
     next_bind=$((SECONDS + bind_interval))
-  else
-    log "Port hook failed for port $port; retrying in 30s."
-    next_bind=$((SECONDS + 30))
+  fi
+
+  if [[ -n $PIA_PORT_HOOK ]] && ! in_ns env "port=$port" "$PIA_PORT_HOOK"; then
+    log "Port hook failed for port $port."
   fi
 }
 

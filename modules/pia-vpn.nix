@@ -11,6 +11,7 @@
   netnsUnit = "netns-${cfg.namespace}.service";
   netnsPath = "/run/netns/${cfg.namespace}";
   resolvConf = "netns/${cfg.namespace}/resolv.conf";
+  resolvedDir = "/run/systemd/resolve";
   ip = "${pkgs.iproute2}/bin/ip";
 
   tunnel = pkgs.writeShellApplication {
@@ -103,15 +104,21 @@ in {
         type = types.lines;
         default = "";
         description = ''
-          Shell commands run inside the namespace each time the forwarded
-          port is bound, with `$port` set to the port. A non-zero exit
-          status reruns them after 30 seconds.
+          Shell commands run inside the namespace every 30 seconds while a
+          port is forwarded, with `$port` set to the port.
         '';
       };
     };
   };
 
   config = mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.confinedServices == [] || config.services.resolved.enable;
+        message = "services.pia-vpn.confinedServices replaces systemd-resolved's stub resolv.conf and needs services.resolved.enable.";
+      }
+    ];
+
     boot.kernelModules = ["wireguard"];
 
     environment.etc.${resolvConf}.text = lib.concatMapStrings (server: "nameserver ${server}\n") cfg.dns;
@@ -122,7 +129,10 @@ in {
         after = [netnsUnit];
         serviceConfig = {
           NetworkNamespacePath = netnsPath;
-          BindReadOnlyPaths = ["/etc/${resolvConf}:/etc/resolv.conf"];
+          # systemd-resolved renames a new file over the one /etc/resolv.conf
+          # points at, which detaches a bind mount placed on that file.
+          TemporaryFileSystem = ["${resolvedDir}:ro"];
+          BindReadOnlyPaths = ["/etc/${resolvConf}:${resolvedDir}/stub-resolv.conf"];
           # glibc resolves hostnames through the nscd socket when it is
           # reachable, which answers from the host's network namespace.
           InaccessiblePaths = ["-/run/nscd"];
